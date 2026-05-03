@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio SQL Escolar Editable</title>
+  <meta name="description" content="Frontend educativo para practicar SQL, crear tablas y editar registros desde el navegador." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-soft: #1f2937;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #64748b;
+      --line: #e5e7eb;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --warning: #92400e;
+      --warning-bg: #fffbeb;
+      --radius: 18px;
+      --shadow: 0 20px 45px rgba(15, 23, 42, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 48%, #312e81 100%);
+      color: var(--text);
+    }
+
+    .hero {
+      color: white;
+      padding: 34px 18px 18px;
+    }
+
+    .hero-inner {
+      width: min(1280px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.13);
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #dbeafe;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 4rem);
+      line-height: 1;
+      margin: 0 0 12px;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #dbeafe;
+      font-size: 1.05rem;
+      max-width: 780px;
+    }
+
+    .hero-box {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-box strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .hero-box span {
+      display: block;
+      color: #dbeafe;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .app {
+      width: min(1280px, calc(100% - 32px));
+      margin: 16px auto 36px;
+      background: #f8fafc;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 14px;
+      align-items: end;
+      padding: 18px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 7px;
+      color: #334155;
+    }
+
+    select, textarea, input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: white;
+      color: #0f172a;
+      font: inherit;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    select:focus, textarea:focus, input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font: inherit;
+      transition: 0.18s ease;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-primary:hover { background: var(--brand-dark); transform: translateY(-1px); }
+    .btn-secondary { background: #e0e7ff; color: #1e3a8a; }
+    .btn-muted { background: #e5e7eb; color: #374151; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-ok { background: #dcfce7; color: #166534; }
+
+    main {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .editor-wrap {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 18px;
+    }
+
+    textarea.sql-editor {
+      min-height: 210px;
+      resize: vertical;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.55;
+      background: #0f172a;
+      color: #e5e7eb;
+      border-color: #1e293b;
+    }
+
+    textarea.small-textarea {
+      min-height: 142px;
+      resize: vertical;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      line-height: 1.45;
+    }
+
+    textarea.error-border, input.error-border {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+    }
+
+    .side-help {
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .side-help ul {
+      margin: 10px 0 0 18px;
+      padding: 0;
+      color: #475569;
+      line-height: 1.6;
+      font-size: 0.93rem;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .diagnostic {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .diagnostic.show { display: block; }
+    .diagnostic.ok { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+    .diagnostic.error { background: var(--error-bg); border-color: #fecaca; color: var(--error); }
+    .diagnostic.warning { background: var(--warning-bg); border-color: #fde68a; color: var(--warning); }
+    .diagnostic strong { display: block; margin-bottom: 4px; }
+
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      max-height: 450px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      z-index: 1;
+    }
+
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 2px 6px;
+      color: #0f172a;
+    }
+
+    .empty {
+      padding: 22px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .kbd {
+      border: 1px solid #cbd5e1;
+      box-shadow: inset 0 -1px 0 #cbd5e1;
+      border-radius: 6px;
+      padding: 1px 6px;
+      background: #fff;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .subcard {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .subcard h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .record-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      grid-column: 1 / -1;
+    }
+
+    .schema-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .schema-card {
+      border: 1px solid #dbe3ef;
+      border-radius: 16px;
+      padding: 13px;
+      background: white;
+      transition: 0.18s ease;
+    }
+
+    .schema-card:hover, .schema-card.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+
+    .schema-card strong {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .field {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      color: #475569;
+    }
+
+    .small-note {
+      font-size: 0.86rem;
+      color: #64748b;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    .footer-note {
+      padding: 14px 18px 20px;
+      color: #64748b;
+      font-size: 0.9rem;
+      background: white;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 1050px) {
+      .hero-inner, .editor-wrap, .toolbar, .grid-2, .grid-3, .schema-list, .record-form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-CvetAlDN.js"></script>
+</head>
+<body>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">⚡ SQL en navegador · editable · pensado para clase</div>
+        <h1>Laboratorio SQL Escolar</h1>
+        <p>Práctica guiada de consultas <strong>SELECT</strong>, creación de tablas y edición de registros. No usa servidor: la base se ejecuta dentro del navegador y se puede subir a Vercel como frontend estático.</p>
+      </div>
+      <div class="hero-box">
+        <strong>Objetivo docente</strong>
+        <span>Arriba queda la consulta y el resultado. Debajo se administran tablas y registros. Al final aparece la estructura de la base como ayuda visual.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="app">
+    <section class="toolbar">
+      <div>
+        <label for="baseSelect">Base de datos</label>
+        <select id="baseSelect"></select>
+      </div>
+      <div>
+        <label for="exampleSelect">Consulta de ejemplo</label>
+        <select id="exampleSelect"></select>
+      </div>
+      <button class="btn-secondary" id="loadExampleBtn">Cargar ejemplo</button>
+      <button class="btn-danger" id="resetBtn">Reiniciar base</button>
+    </section>
+
+    <main>
+      <section class="card">
+        <h2>Consulta SQL</h2>
+        <div class="editor-wrap">
+          <div>
+            <textarea id="queryEditor" class="sql-editor" spellcheck="false" placeholder="Escribí una consulta SELECT..."></textarea>
+            <div class="buttons">
+              <button class="btn-primary" id="runBtn">Ejecutar consulta</button>
+              <button class="btn-muted" id="clearBtn">Limpiar</button>
+              <button class="btn-muted" id="copyBtn">Copiar SQL</button>
+            </div>
+          </div>
+          <div class="side-help">
+            <strong>Regla para estudiantes</strong>
+            <ul>
+              <li>En este editor se practica lectura de datos con <code>SELECT</code>.</li>
+              <li>La creación de tablas y edición de registros se hace con los formularios de abajo.</li>
+              <li>Usá nombres de tablas y campos en español.</li>
+              <li><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> ejecuta la consulta.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="diagnostic" class="diagnostic"></section>
+
+      <section class="card">
+        <div class="table-tools">
+          <div>
+            <h2>Resultado de la consulta</h2>
+            <p id="resultSummary">Todavía no se ejecutó ninguna consulta.</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="resultTable">
+          <div class="empty">Ejecutá una consulta para ver el resultado.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Administrar tablas y registros</h2>
+        <p>Estas herramientas modifican la base activa. Los cambios quedan guardados en este navegador hasta que reinicies la base.</p>
+
+        <div class="grid-3">
+          <div class="subcard">
+            <h3>Tabla activa</h3>
+            <label for="manageTableSelect">Seleccionar tabla</label>
+            <select id="manageTableSelect"></select>
+            <p class="small-note" id="manageTableInfo">Seleccioná una tabla para editar sus registros.</p>
+          </div>
+
+          <div class="subcard">
+            <h3>Cambiar nombre de tabla</h3>
+            <label for="renameTableInput">Nuevo nombre</label>
+            <input id="renameTableInput" placeholder="ejemplo: alumnos" />
+            <div class="buttons">
+              <button class="btn-secondary" id="renameTableBtn">Renombrar</button>
+            </div>
+            <p class="small-note">Usá nombres sin espacios, por ejemplo <code>estudiantes_2026</code>.</p>
+          </div>
+
+          <div class="subcard">
+            <h3>Crear tabla nueva</h3>
+            <label for="newTableName">Nombre de la tabla</label>
+            <input id="newTableName" placeholder="ejemplo: cursos" />
+            <label for="newTableColumns" style="margin-top:10px;">Campos, uno por línea</label>
+            <textarea id="newTableColumns" class="small-textarea" spellcheck="false">id INTEGER PRIMARY KEY
+nombre TEXT
+turno TEXT</textarea>
+            <div class="buttons">
+              <button class="btn-ok" id="createTableBtn">Crear tabla</button>
+            </div>
+            <p class="small-note">Tipos permitidos: <code>TEXT</code>, <code>INTEGER</code>, <code>REAL</code> y <code>NUMERIC</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="table-tools">
+          <div>
+            <h2>Editar registros</h2>
+            <p id="recordSummary">Elegí una tabla para cargar sus registros.</p>
+          </div>
+          <button class="btn-muted" id="refreshRecordsBtn">Actualizar vista</button>
+        </div>
+
+        <div id="recordForm" class="record-form"></div>
+
+        <div class="table-wrap" id="recordsTable" style="margin-top:16px;">
+          <div class="empty">No hay una tabla seleccionada.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Estructura de la base</h2>
+        <p id="baseDescription">Cargando base...</p>
+        <div class="schema-list" id="schemaList"></div>
+      </section>
+    </main>
+
+    <div class="footer-note">
+      Recomendación didáctica: empezar por <code>SELECT * FROM tabla;</code>, luego elegir columnas, después agregar <code>WHERE</code>, <code>ORDER BY</code> y finalmente relaciones con <code>JOIN</code>.
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+</body>
+</html>

@@ -1,0 +1,1472 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio SQL Escolar Editable</title>
+  <meta name="description" content="Frontend educativo para practicar SQL, crear tablas y editar registros desde el navegador." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-soft: #1f2937;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #64748b;
+      --line: #e5e7eb;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --warning: #92400e;
+      --warning-bg: #fffbeb;
+      --radius: 18px;
+      --shadow: 0 20px 45px rgba(15, 23, 42, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 48%, #312e81 100%);
+      color: var(--text);
+    }
+
+    .hero {
+      color: white;
+      padding: 34px 18px 18px;
+    }
+
+    .hero-inner {
+      width: min(1280px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.13);
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #dbeafe;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 4rem);
+      line-height: 1;
+      margin: 0 0 12px;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #dbeafe;
+      font-size: 1.05rem;
+      max-width: 780px;
+    }
+
+    .hero-box {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-box strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .hero-box span {
+      display: block;
+      color: #dbeafe;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .app {
+      width: min(1280px, calc(100% - 32px));
+      margin: 16px auto 36px;
+      background: #f8fafc;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 14px;
+      align-items: end;
+      padding: 18px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 7px;
+      color: #334155;
+    }
+
+    select, textarea, input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: white;
+      color: #0f172a;
+      font: inherit;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    select:focus, textarea:focus, input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font: inherit;
+      transition: 0.18s ease;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-primary:hover { background: var(--brand-dark); transform: translateY(-1px); }
+    .btn-secondary { background: #e0e7ff; color: #1e3a8a; }
+    .btn-muted { background: #e5e7eb; color: #374151; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-ok { background: #dcfce7; color: #166534; }
+
+    main {
+      padding: 18px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .editor-wrap {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 18px;
+    }
+
+    textarea.sql-editor {
+      min-height: 210px;
+      resize: vertical;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.55;
+      background: #0f172a;
+      color: #e5e7eb;
+      border-color: #1e293b;
+    }
+
+    textarea.small-textarea {
+      min-height: 142px;
+      resize: vertical;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      line-height: 1.45;
+    }
+
+    textarea.error-border, input.error-border {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+    }
+
+    .side-help {
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .side-help ul {
+      margin: 10px 0 0 18px;
+      padding: 0;
+      color: #475569;
+      line-height: 1.6;
+      font-size: 0.93rem;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .diagnostic {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .diagnostic.show { display: block; }
+    .diagnostic.ok { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+    .diagnostic.error { background: var(--error-bg); border-color: #fecaca; color: var(--error); }
+    .diagnostic.warning { background: var(--warning-bg); border-color: #fde68a; color: var(--warning); }
+    .diagnostic strong { display: block; margin-bottom: 4px; }
+
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      max-height: 450px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      z-index: 1;
+    }
+
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 2px 6px;
+      color: #0f172a;
+    }
+
+    .empty {
+      padding: 22px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .kbd {
+      border: 1px solid #cbd5e1;
+      box-shadow: inset 0 -1px 0 #cbd5e1;
+      border-radius: 6px;
+      padding: 1px 6px;
+      background: #fff;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .subcard {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .subcard h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .record-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      grid-column: 1 / -1;
+    }
+
+    .schema-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .schema-card {
+      border: 1px solid #dbe3ef;
+      border-radius: 16px;
+      padding: 13px;
+      background: white;
+      transition: 0.18s ease;
+    }
+
+    .schema-card:hover, .schema-card.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+
+    .schema-card strong {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .field {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      color: #475569;
+    }
+
+    .small-note {
+      font-size: 0.86rem;
+      color: #64748b;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    .footer-note {
+      padding: 14px 18px 20px;
+      color: #64748b;
+      font-size: 0.9rem;
+      background: white;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 1050px) {
+      .hero-inner, .editor-wrap, .toolbar, .grid-2, .grid-3, .schema-list, .record-form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">⚡ SQL en navegador · editable · pensado para clase</div>
+        <h1>Laboratorio SQL Escolar</h1>
+        <p>Práctica guiada de consultas <strong>SELECT</strong>, creación de tablas y edición de registros. No usa servidor: la base se ejecuta dentro del navegador y se puede subir a Vercel como frontend estático.</p>
+      </div>
+      <div class="hero-box">
+        <strong>Objetivo docente</strong>
+        <span>Arriba queda la consulta y el resultado. Debajo se administran tablas y registros. Al final aparece la estructura de la base como ayuda visual.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="app">
+    <section class="toolbar">
+      <div>
+        <label for="baseSelect">Base de datos</label>
+        <select id="baseSelect"></select>
+      </div>
+      <div>
+        <label for="exampleSelect">Consulta de ejemplo</label>
+        <select id="exampleSelect"></select>
+      </div>
+      <button class="btn-secondary" id="loadExampleBtn">Cargar ejemplo</button>
+      <button class="btn-danger" id="resetBtn">Reiniciar base</button>
+    </section>
+
+    <main>
+      <section class="card">
+        <h2>Consulta SQL</h2>
+        <div class="editor-wrap">
+          <div>
+            <textarea id="queryEditor" class="sql-editor" spellcheck="false" placeholder="Escribí una consulta SELECT..."></textarea>
+            <div class="buttons">
+              <button class="btn-primary" id="runBtn">Ejecutar consulta</button>
+              <button class="btn-muted" id="clearBtn">Limpiar</button>
+              <button class="btn-muted" id="copyBtn">Copiar SQL</button>
+            </div>
+          </div>
+          <div class="side-help">
+            <strong>Regla para estudiantes</strong>
+            <ul>
+              <li>En este editor se practica lectura de datos con <code>SELECT</code>.</li>
+              <li>La creación de tablas y edición de registros se hace con los formularios de abajo.</li>
+              <li>Usá nombres de tablas y campos en español.</li>
+              <li><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> ejecuta la consulta.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="diagnostic" class="diagnostic"></section>
+
+      <section class="card">
+        <div class="table-tools">
+          <div>
+            <h2>Resultado de la consulta</h2>
+            <p id="resultSummary">Todavía no se ejecutó ninguna consulta.</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="resultTable">
+          <div class="empty">Ejecutá una consulta para ver el resultado.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Administrar tablas y registros</h2>
+        <p>Estas herramientas modifican la base activa. Los cambios quedan guardados en este navegador hasta que reinicies la base.</p>
+
+        <div class="grid-3">
+          <div class="subcard">
+            <h3>Tabla activa</h3>
+            <label for="manageTableSelect">Seleccionar tabla</label>
+            <select id="manageTableSelect"></select>
+            <p class="small-note" id="manageTableInfo">Seleccioná una tabla para editar sus registros.</p>
+          </div>
+
+          <div class="subcard">
+            <h3>Cambiar nombre de tabla</h3>
+            <label for="renameTableInput">Nuevo nombre</label>
+            <input id="renameTableInput" placeholder="ejemplo: alumnos" />
+            <div class="buttons">
+              <button class="btn-secondary" id="renameTableBtn">Renombrar</button>
+            </div>
+            <p class="small-note">Usá nombres sin espacios, por ejemplo <code>estudiantes_2026</code>.</p>
+          </div>
+
+          <div class="subcard">
+            <h3>Crear tabla nueva</h3>
+            <label for="newTableName">Nombre de la tabla</label>
+            <input id="newTableName" placeholder="ejemplo: cursos" />
+            <label for="newTableColumns" style="margin-top:10px;">Campos, uno por línea</label>
+            <textarea id="newTableColumns" class="small-textarea" spellcheck="false">id INTEGER PRIMARY KEY
+nombre TEXT
+turno TEXT</textarea>
+            <div class="buttons">
+              <button class="btn-ok" id="createTableBtn">Crear tabla</button>
+            </div>
+            <p class="small-note">Tipos permitidos: <code>TEXT</code>, <code>INTEGER</code>, <code>REAL</code> y <code>NUMERIC</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="table-tools">
+          <div>
+            <h2>Editar registros</h2>
+            <p id="recordSummary">Elegí una tabla para cargar sus registros.</p>
+          </div>
+          <button class="btn-muted" id="refreshRecordsBtn">Actualizar vista</button>
+        </div>
+
+        <div id="recordForm" class="record-form"></div>
+
+        <div class="table-wrap" id="recordsTable" style="margin-top:16px;">
+          <div class="empty">No hay una tabla seleccionada.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Estructura de la base</h2>
+        <p id="baseDescription">Cargando base...</p>
+        <div class="schema-list" id="schemaList"></div>
+      </section>
+    </main>
+
+    <div class="footer-note">
+      Recomendación didáctica: empezar por <code>SELECT * FROM tabla;</code>, luego elegir columnas, después agregar <code>WHERE</code>, <code>ORDER BY</code> y finalmente relaciones con <code>JOIN</code>.
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+  <script type="module">
+    const bases = {
+      escuela: {
+        nombre: "Escuela secundaria",
+        descripcion: "Base simple para practicar estudiantes, materias, docentes y calificaciones.",
+        scripts: [
+          `CREATE TABLE estudiantes (
+            id_estudiante INTEGER PRIMARY KEY,
+            nombre TEXT,
+            apellido TEXT,
+            edad INTEGER,
+            curso TEXT,
+            ciudad TEXT
+          );`,
+          `CREATE TABLE materias (
+            id_materia INTEGER PRIMARY KEY,
+            nombre_materia TEXT,
+            area TEXT
+          );`,
+          `CREATE TABLE docentes (
+            id_docente INTEGER PRIMARY KEY,
+            nombre_docente TEXT,
+            materia_id INTEGER,
+            FOREIGN KEY (materia_id) REFERENCES materias(id_materia)
+          );`,
+          `CREATE TABLE calificaciones (
+            id_calificacion INTEGER PRIMARY KEY,
+            estudiante_id INTEGER,
+            materia_id INTEGER,
+            nota REAL,
+            trimestre INTEGER,
+            FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id_estudiante),
+            FOREIGN KEY (materia_id) REFERENCES materias(id_materia)
+          );`,
+          `INSERT INTO estudiantes VALUES
+            (1, 'Ana', 'Gómez', 16, '4A', 'CABA'),
+            (2, 'Bruno', 'Pérez', 17, '4A', 'Lanús'),
+            (3, 'Camila', 'López', 16, '4B', 'CABA'),
+            (4, 'Diego', 'Martínez', 18, '5A', 'Avellaneda'),
+            (5, 'Elena', 'Torres', 17, '5A', 'CABA'),
+            (6, 'Facundo', 'Ruiz', 16, '4B', 'Quilmes');`,
+          `INSERT INTO materias VALUES
+            (1, 'Base de Datos', 'Tecnología'),
+            (2, 'Lengua', 'Comunicación'),
+            (3, 'Matemática', 'Ciencias Exactas'),
+            (4, 'Historia', 'Ciencias Sociales');`,
+          `INSERT INTO docentes VALUES
+            (1, 'María Fernández', 1),
+            (2, 'Carlos Ríos', 2),
+            (3, 'Lucía Sosa', 3),
+            (4, 'Jorge Medina', 4);`,
+          `INSERT INTO calificaciones VALUES
+            (1, 1, 1, 9, 1),
+            (2, 2, 1, 7, 1),
+            (3, 3, 1, 8, 1),
+            (4, 4, 3, 6, 1),
+            (5, 5, 2, 10, 2),
+            (6, 6, 4, 7, 2),
+            (7, 1, 3, 8, 2),
+            (8, 2, 2, 6, 2);`
+        ],
+        ejemplos: [
+          { titulo: "Ver todos los estudiantes", sql: "SELECT * FROM estudiantes;" },
+          { titulo: "Elegir columnas", sql: "SELECT nombre, apellido, curso FROM estudiantes;" },
+          { titulo: "Filtrar por ciudad", sql: "SELECT nombre, apellido, ciudad FROM estudiantes WHERE ciudad = 'CABA';" },
+          { titulo: "Ordenar por nota", sql: "SELECT estudiante_id, materia_id, nota FROM calificaciones ORDER BY nota DESC;" },
+          { titulo: "Unir estudiantes y calificaciones", sql: `SELECT estudiantes.nombre, estudiantes.apellido, calificaciones.nota
+FROM estudiantes
+JOIN calificaciones ON estudiantes.id_estudiante = calificaciones.estudiante_id
+WHERE calificaciones.nota >= 8;` }
+        ]
+      },
+      biblioteca: {
+        nombre: "Biblioteca escolar",
+        descripcion: "Base para consultar libros, socios y préstamos de una biblioteca.",
+        scripts: [
+          `CREATE TABLE libros (
+            id_libro INTEGER PRIMARY KEY,
+            titulo TEXT,
+            autor TEXT,
+            genero TEXT,
+            anio INTEGER
+          );`,
+          `CREATE TABLE socios (
+            id_socio INTEGER PRIMARY KEY,
+            nombre TEXT,
+            apellido TEXT,
+            curso TEXT
+          );`,
+          `CREATE TABLE prestamos (
+            id_prestamo INTEGER PRIMARY KEY,
+            libro_id INTEGER,
+            socio_id INTEGER,
+            fecha_prestamo TEXT,
+            devuelto TEXT,
+            FOREIGN KEY (libro_id) REFERENCES libros(id_libro),
+            FOREIGN KEY (socio_id) REFERENCES socios(id_socio)
+          );`,
+          `INSERT INTO libros VALUES
+            (1, 'El principito', 'Antoine de Saint-Exupéry', 'Narrativa', 1943),
+            (2, 'Ficciones', 'Jorge Luis Borges', 'Cuentos', 1944),
+            (3, 'Rayuela', 'Julio Cortázar', 'Novela', 1963),
+            (4, 'Frankenstein', 'Mary Shelley', 'Ciencia ficción', 1818),
+            (5, 'Las venas abiertas de América Latina', 'Eduardo Galeano', 'Ensayo', 1971);`,
+          `INSERT INTO socios VALUES
+            (1, 'Sofía', 'Méndez', '3A'),
+            (2, 'Tomás', 'Herrera', '4B'),
+            (3, 'Valentina', 'Acosta', '5A'),
+            (4, 'Mateo', 'Silva', '2C');`,
+          `INSERT INTO prestamos VALUES
+            (1, 1, 1, '2026-03-10', 'Sí'),
+            (2, 2, 2, '2026-03-14', 'No'),
+            (3, 4, 3, '2026-04-02', 'No'),
+            (4, 3, 1, '2026-04-12', 'Sí'),
+            (5, 5, 4, '2026-04-20', 'No');`
+        ],
+        ejemplos: [
+          { titulo: "Ver todos los libros", sql: "SELECT * FROM libros;" },
+          { titulo: "Libros posteriores a 1950", sql: "SELECT titulo, autor, anio FROM libros WHERE anio > 1950;" },
+          { titulo: "Préstamos sin devolver", sql: "SELECT * FROM prestamos WHERE devuelto = 'No';" },
+          { titulo: "Libros por género", sql: "SELECT titulo, genero FROM libros ORDER BY genero;" },
+          { titulo: "Socios con libros prestados", sql: `SELECT socios.nombre, socios.apellido, libros.titulo, prestamos.devuelto
+FROM prestamos
+JOIN socios ON prestamos.socio_id = socios.id_socio
+JOIN libros ON prestamos.libro_id = libros.id_libro;` }
+        ]
+      },
+      kiosco: {
+        nombre: "Kiosco escolar",
+        descripcion: "Base para practicar productos, ventas y vendedores con datos cotidianos.",
+        scripts: [
+          `CREATE TABLE productos (
+            id_producto INTEGER PRIMARY KEY,
+            nombre_producto TEXT,
+            categoria TEXT,
+            precio REAL,
+            stock INTEGER
+          );`,
+          `CREATE TABLE vendedores (
+            id_vendedor INTEGER PRIMARY KEY,
+            nombre TEXT,
+            turno TEXT
+          );`,
+          `CREATE TABLE ventas (
+            id_venta INTEGER PRIMARY KEY,
+            producto_id INTEGER,
+            vendedor_id INTEGER,
+            cantidad INTEGER,
+            fecha TEXT,
+            FOREIGN KEY (producto_id) REFERENCES productos(id_producto),
+            FOREIGN KEY (vendedor_id) REFERENCES vendedores(id_vendedor)
+          );`,
+          `INSERT INTO productos VALUES
+            (1, 'Alfajor', 'Golosinas', 800, 35),
+            (2, 'Agua mineral', 'Bebidas', 950, 20),
+            (3, 'Barrita de cereal', 'Golosinas', 700, 18),
+            (4, 'Sándwich', 'Comida', 2200, 12),
+            (5, 'Jugo', 'Bebidas', 1100, 16);`,
+          `INSERT INTO vendedores VALUES
+            (1, 'Nadia', 'Mañana'),
+            (2, 'Pedro', 'Tarde'),
+            (3, 'Rocío', 'Mañana');`,
+          `INSERT INTO ventas VALUES
+            (1, 1, 1, 3, '2026-04-01'),
+            (2, 2, 1, 2, '2026-04-01'),
+            (3, 4, 2, 1, '2026-04-02'),
+            (4, 3, 3, 4, '2026-04-03'),
+            (5, 5, 2, 2, '2026-04-03'),
+            (6, 1, 3, 5, '2026-04-04');`
+        ],
+        ejemplos: [
+          { titulo: "Ver productos", sql: "SELECT * FROM productos;" },
+          { titulo: "Productos con poco stock", sql: "SELECT nombre_producto, stock FROM productos WHERE stock < 20;" },
+          { titulo: "Ordenar por precio", sql: "SELECT nombre_producto, precio FROM productos ORDER BY precio DESC;" },
+          { titulo: "Calcular total vendido", sql: `SELECT productos.nombre_producto, ventas.cantidad, productos.precio, ventas.cantidad * productos.precio AS total
+FROM ventas
+JOIN productos ON ventas.producto_id = productos.id_producto;` },
+          { titulo: "Ventas del turno mañana", sql: `SELECT vendedores.nombre, productos.nombre_producto, ventas.cantidad
+FROM ventas
+JOIN vendedores ON ventas.vendedor_id = vendedores.id_vendedor
+JOIN productos ON ventas.producto_id = productos.id_producto
+WHERE vendedores.turno = 'Mañana';` }
+        ]
+      }
+    };
+
+    let SQL;
+    let db;
+    let baseActual = "escuela";
+    let tablaGestionActual = "";
+    let filaEditando = null;
+
+    const baseSelect = document.querySelector("#baseSelect");
+    const exampleSelect = document.querySelector("#exampleSelect");
+    const loadExampleBtn = document.querySelector("#loadExampleBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+    const queryEditor = document.querySelector("#queryEditor");
+    const runBtn = document.querySelector("#runBtn");
+    const clearBtn = document.querySelector("#clearBtn");
+    const copyBtn = document.querySelector("#copyBtn");
+    const diagnostic = document.querySelector("#diagnostic");
+    const resultTable = document.querySelector("#resultTable");
+    const resultSummary = document.querySelector("#resultSummary");
+    const schemaList = document.querySelector("#schemaList");
+    const baseDescription = document.querySelector("#baseDescription");
+    const manageTableSelect = document.querySelector("#manageTableSelect");
+    const manageTableInfo = document.querySelector("#manageTableInfo");
+    const renameTableInput = document.querySelector("#renameTableInput");
+    const renameTableBtn = document.querySelector("#renameTableBtn");
+    const newTableName = document.querySelector("#newTableName");
+    const newTableColumns = document.querySelector("#newTableColumns");
+    const createTableBtn = document.querySelector("#createTableBtn");
+    const recordForm = document.querySelector("#recordForm");
+    const recordsTable = document.querySelector("#recordsTable");
+    const recordSummary = document.querySelector("#recordSummary");
+    const refreshRecordsBtn = document.querySelector("#refreshRecordsBtn");
+
+    async function iniciar() {
+      mostrarDiagnostico("warning", "Cargando motor SQL", "La base se está preparando dentro del navegador.");
+      SQL = await window.initSqlJs({
+        locateFile: archivo => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${archivo}`
+      });
+
+      cargarOpcionesDeBase();
+      cargarBase(baseActual);
+      const consultaGuardada = localStorage.getItem("consulta_sql_escolar_editable");
+      if (consultaGuardada) {
+        queryEditor.value = consultaGuardada;
+      } else {
+        cargarEjemplo(0);
+      }
+      ejecutarConsulta();
+    }
+
+    function cargarOpcionesDeBase() {
+      baseSelect.innerHTML = Object.entries(bases)
+        .map(([clave, base]) => `<option value="${clave}">${base.nombre}</option>`)
+        .join("");
+      baseSelect.value = baseActual;
+    }
+
+    function cargarBase(clave) {
+      baseActual = clave;
+      filaEditando = null;
+      if (db) db.close();
+
+      const guardada = cargarBasePersistida(clave);
+      if (guardada) {
+        db = new SQL.Database(guardada);
+      } else {
+        db = new SQL.Database();
+        bases[clave].scripts.forEach(script => db.run(script));
+        persistirBase();
+      }
+
+      baseDescription.textContent = bases[clave].descripcion;
+      cargarOpcionesDeEjemplo();
+      refrescarInterfazDeBase();
+      mostrarDiagnostico("ok", "Base cargada", `Ya podés consultar y editar la base: ${bases[clave].nombre}.`);
+    }
+
+    function cargarOpcionesDeEjemplo() {
+      exampleSelect.innerHTML = bases[baseActual].ejemplos
+        .map((ejemplo, indice) => `<option value="${indice}">${ejemplo.titulo}</option>`)
+        .join("");
+    }
+
+    function cargarEjemplo(indice = Number(exampleSelect.value)) {
+      const ejemplo = bases[baseActual].ejemplos[indice];
+      if (!ejemplo) return;
+      queryEditor.value = ejemplo.sql;
+      guardarConsulta();
+      detectarTablasConsultadas(ejemplo.sql);
+    }
+
+    function obtenerTablas() {
+      const resultado = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;");
+      if (!resultado.length) return [];
+      return resultado[0].values.map(fila => fila[0]);
+    }
+
+    function obtenerColumnas(tabla) {
+      const resultado = db.exec(`PRAGMA table_info(${citarIdentificador(tabla)});`);
+      if (!resultado.length) return [];
+      return resultado[0].values.map(fila => ({
+        cid: fila[0],
+        nombre: fila[1],
+        tipo: fila[2] || "TEXT",
+        notNull: fila[3] === 1,
+        valorDefault: fila[4],
+        pk: fila[5] === 1
+      }));
+    }
+
+    function refrescarInterfazDeBase(tablaPreferida = tablaGestionActual) {
+      renderizarEsquema();
+      cargarSelectorGestion(tablaPreferida);
+      renderizarGestorDeRegistros();
+    }
+
+    function renderizarEsquema(tablasActivas = []) {
+      const tablas = obtenerTablas();
+      const activas = new Set(tablasActivas.map(t => t.toLowerCase()));
+      if (!tablas.length) {
+        schemaList.innerHTML = `<div class="empty">La base no tiene tablas. Creá una tabla nueva desde el panel de administración.</div>`;
+        return;
+      }
+
+      schemaList.innerHTML = tablas.map(tabla => {
+        const columnas = obtenerColumnas(tabla);
+        const campos = columnas.map(columna => `<span class="field">${escaparHTML(columna.nombre)} ${escaparHTML(columna.tipo)}${columna.pk ? " 🔑" : ""}</span>`).join("");
+        const activeClass = activas.has(tabla.toLowerCase()) ? "active" : "";
+        return `
+          <div class="schema-card ${activeClass}" data-tabla="${escaparHTML(tabla)}">
+            <strong>${escaparHTML(tabla)}<span class="pill">${columnas.length} campos</span></strong>
+            <div class="fields">${campos}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".schema-card").forEach(card => {
+        card.addEventListener("click", () => {
+          tablaGestionActual = card.dataset.tabla;
+          cargarSelectorGestion(tablaGestionActual);
+          renderizarGestorDeRegistros();
+          document.querySelector("#manageTableSelect").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+    }
+
+    function cargarSelectorGestion(tablaPreferida = "") {
+      const tablas = obtenerTablas();
+      manageTableSelect.innerHTML = tablas.map(tabla => `<option value="${escaparHTML(tabla)}">${escaparHTML(tabla)}</option>`).join("");
+      if (!tablas.length) {
+        tablaGestionActual = "";
+        manageTableInfo.textContent = "No hay tablas para administrar.";
+        return;
+      }
+
+      if (tablaPreferida && tablas.includes(tablaPreferida)) {
+        tablaGestionActual = tablaPreferida;
+      } else if (!tablaGestionActual || !tablas.includes(tablaGestionActual)) {
+        tablaGestionActual = tablas[0];
+      }
+
+      manageTableSelect.value = tablaGestionActual;
+      const columnas = obtenerColumnas(tablaGestionActual);
+      manageTableInfo.textContent = `${columnas.length} campo(s) disponibles para cargar o editar registros.`;
+    }
+
+    function validarConsulta(sqlOriginal) {
+      const sinComentarios = sqlOriginal
+        .replace(/--.*$/gm, "")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
+
+      if (!sinComentarios) {
+        return { ok: false, mensaje: "La consulta está vacía.", ayuda: "Escribí una consulta. Por ejemplo: SELECT * FROM estudiantes;" };
+      }
+
+      const sinPuntoFinal = sinComentarios.replace(/;\s*$/, "");
+
+      if (sinPuntoFinal.includes(";")) {
+        return { ok: false, mensaje: "Hay más de una consulta.", ayuda: "Para evitar confusión, ejecutá una sola consulta SELECT por vez." };
+      }
+
+      if (!/^select\s+/i.test(sinPuntoFinal)) {
+        return { ok: false, mensaje: "La consulta debe empezar con SELECT.", ayuda: "Para crear tablas o editar datos usá los formularios de administración." };
+      }
+
+      const operacionesNoPermitidas = /\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum|truncate)\b/i;
+      if (operacionesNoPermitidas.test(sinPuntoFinal)) {
+        return { ok: false, mensaje: "La consulta contiene una operación no permitida en el editor.", ayuda: "El editor de arriba es solo para SELECT. Usá los botones de abajo para modificar la base." };
+      }
+
+      return { ok: true, sql: sinPuntoFinal };
+    }
+
+    function ejecutarConsulta() {
+      const validacion = validarConsulta(queryEditor.value);
+      queryEditor.classList.remove("error-border");
+
+      if (!validacion.ok) {
+        queryEditor.classList.add("error-border");
+        mostrarDiagnostico("error", "Error de construcción SQL", `${validacion.mensaje} ${validacion.ayuda}`);
+        resultTable.innerHTML = `<div class="empty">Corregí la consulta para ver resultados.</div>`;
+        resultSummary.textContent = "La consulta no se pudo ejecutar.";
+        return;
+      }
+
+      try {
+        const inicio = performance.now();
+        const resultado = db.exec(validacion.sql);
+        const fin = performance.now();
+        guardarConsulta();
+        detectarTablasConsultadas(validacion.sql);
+
+        if (!resultado.length) {
+          mostrarDiagnostico("ok", "Consulta válida", "La consulta se ejecutó correctamente, pero no devolvió filas.");
+          resultTable.innerHTML = `<div class="empty">La consulta no devolvió datos.</div>`;
+          resultSummary.textContent = `0 filas · ${Math.round(fin - inicio)} ms`;
+          return;
+        }
+
+        const primeraTabla = resultado[0];
+        renderizarTabla(resultTable, primeraTabla.columns, primeraTabla.values);
+        mostrarDiagnostico("ok", "Consulta válida", "La construcción SQL es correcta.");
+        resultSummary.textContent = `${primeraTabla.values.length} fila(s) · ${primeraTabla.columns.length} columna(s) · ${Math.round(fin - inicio)} ms`;
+      } catch (error) {
+        queryEditor.classList.add("error-border");
+        const traduccion = traducirErrorSQLite(error.message);
+        mostrarDiagnostico("error", "Error de construcción SQL", traduccion);
+        resultTable.innerHTML = `<div class="empty">La consulta tiene un error. Revisá el diagnóstico.</div>`;
+        resultSummary.textContent = "La consulta no se pudo ejecutar.";
+      }
+    }
+
+    function detectarTablasConsultadas(sql) {
+      const tablasExistentes = obtenerTablas().map(tabla => tabla.toLowerCase());
+      const encontradas = [];
+      const regex = /\b(?:from|join)\s+([a-zA-Z_áéíóúÁÉÍÓÚñÑ][\wáéíóúÁÉÍÓÚñÑ]*)/gi;
+      let match;
+      while ((match = regex.exec(sql)) !== null) {
+        const tabla = match[1].replace(/["'`]/g, "");
+        if (tablasExistentes.includes(tabla.toLowerCase()) && !encontradas.includes(tabla)) {
+          encontradas.push(tabla);
+        }
+      }
+      renderizarEsquema(encontradas);
+      return encontradas;
+    }
+
+    function traducirErrorSQLite(mensaje) {
+      const texto = mensaje || "Error desconocido";
+
+      if (/no such table/i.test(texto)) {
+        return "La tabla indicada no existe. Revisá el nombre al final, en 'Estructura de la base'.";
+      }
+      if (/no such column/i.test(texto)) {
+        return "Una columna no existe o está mal escrita. Revisá los campos disponibles en la estructura de la base.";
+      }
+      if (/already exists/i.test(texto)) {
+        return "Ya existe una tabla o campo con ese nombre. Elegí otro nombre.";
+      }
+      if (/near .* syntax error/i.test(texto) || /syntax error/i.test(texto)) {
+        return "Hay un problema de sintaxis. Revisá palabras clave como SELECT, FROM, WHERE, ORDER BY y las comas entre columnas.";
+      }
+      if (/ambiguous column name/i.test(texto)) {
+        return "Una columna aparece en más de una tabla. Usá el nombre de la tabla antes del campo, por ejemplo: estudiantes.nombre.";
+      }
+      if (/incomplete input/i.test(texto)) {
+        return "La consulta parece incompleta. Verificá que tenga SELECT, columnas y FROM con una tabla.";
+      }
+      return `SQLite informa: ${texto}`;
+    }
+
+    function mostrarDiagnostico(tipo, titulo, mensaje) {
+      diagnostic.className = `diagnostic show ${tipo}`;
+      diagnostic.innerHTML = `<strong>${escaparHTML(titulo)}</strong><span>${escaparHTML(mensaje)}</span>`;
+    }
+
+    function crearTabla() {
+      const nombreTabla = newTableName.value.trim();
+      const validacionNombre = validarIdentificador(nombreTabla);
+      if (!validacionNombre.ok) {
+        mostrarDiagnostico("error", "No se pudo crear la tabla", validacionNombre.mensaje);
+        newTableName.classList.add("error-border");
+        return;
+      }
+      newTableName.classList.remove("error-border");
+
+      if (obtenerTablas().some(tabla => tabla.toLowerCase() === nombreTabla.toLowerCase())) {
+        mostrarDiagnostico("error", "No se pudo crear la tabla", "Ya existe una tabla con ese nombre.");
+        return;
+      }
+
+      const columnas = parsearColumnasNuevaTabla(newTableColumns.value);
+      if (!columnas.ok) {
+        mostrarDiagnostico("error", "No se pudo crear la tabla", columnas.mensaje);
+        return;
+      }
+
+      try {
+        const definicion = columnas.columnas
+          .map(columna => `${citarIdentificador(columna.nombre)} ${columna.definicion}`)
+          .join(", ");
+        db.run(`CREATE TABLE ${citarIdentificador(nombreTabla)} (${definicion});`);
+        persistirBase();
+        tablaGestionActual = nombreTabla;
+        refrescarInterfazDeBase(nombreTabla);
+        mostrarDiagnostico("ok", "Tabla creada", `Se creó la tabla ${nombreTabla}. Ya podés cargar registros.`);
+        newTableName.value = "";
+      } catch (error) {
+        mostrarDiagnostico("error", "No se pudo crear la tabla", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function parsearColumnasNuevaTabla(texto) {
+      const lineas = texto.split("\n").map(linea => linea.trim()).filter(Boolean);
+      if (!lineas.length) {
+        return { ok: false, mensaje: "Escribí al menos un campo. Ejemplo: id INTEGER PRIMARY KEY" };
+      }
+
+      const nombres = new Set();
+      const columnas = [];
+      const tiposPermitidos = ["TEXT", "INTEGER", "REAL", "NUMERIC"];
+
+      for (const linea of lineas) {
+        if (/[;()]/.test(linea)) {
+          return { ok: false, mensaje: "No uses punto y coma ni paréntesis en los campos. Escribí un campo por línea." };
+        }
+
+        const partes = linea.split(/\s+/);
+        const nombre = partes.shift();
+        const validacionNombre = validarIdentificador(nombre);
+        if (!validacionNombre.ok) {
+          return { ok: false, mensaje: `El campo "${nombre || ""}" no es válido. ${validacionNombre.mensaje}` };
+        }
+
+        if (nombres.has(nombre.toLowerCase())) {
+          return { ok: false, mensaje: `El campo "${nombre}" está repetido.` };
+        }
+        nombres.add(nombre.toLowerCase());
+
+        let definicion = partes.join(" ").trim();
+        if (!definicion) definicion = "TEXT";
+
+        const tipoBase = definicion.split(/\s+/)[0].toUpperCase();
+        if (!tiposPermitidos.includes(tipoBase)) {
+          return { ok: false, mensaje: `El campo "${nombre}" usa un tipo no permitido. Usá TEXT, INTEGER, REAL o NUMERIC.` };
+        }
+
+        if (!/^[A-Za-z0-9_áéíóúÁÉÍÓÚñÑ\s.'-]+$/.test(definicion)) {
+          return { ok: false, mensaje: `La definición del campo "${nombre}" tiene caracteres no permitidos.` };
+        }
+
+        columnas.push({ nombre, definicion });
+      }
+
+      return { ok: true, columnas };
+    }
+
+    function renombrarTabla() {
+      const tablaActual = tablaGestionActual;
+      const nuevoNombre = renameTableInput.value.trim();
+      if (!tablaActual) {
+        mostrarDiagnostico("error", "No se pudo renombrar", "Primero seleccioná una tabla.");
+        return;
+      }
+
+      const validacionNombre = validarIdentificador(nuevoNombre);
+      if (!validacionNombre.ok) {
+        mostrarDiagnostico("error", "No se pudo renombrar", validacionNombre.mensaje);
+        return;
+      }
+
+      if (obtenerTablas().some(tabla => tabla.toLowerCase() === nuevoNombre.toLowerCase())) {
+        mostrarDiagnostico("error", "No se pudo renombrar", "Ya existe una tabla con ese nombre.");
+        return;
+      }
+
+      try {
+        db.run(`ALTER TABLE ${citarIdentificador(tablaActual)} RENAME TO ${citarIdentificador(nuevoNombre)};`);
+        persistirBase();
+        tablaGestionActual = nuevoNombre;
+        renameTableInput.value = "";
+        refrescarInterfazDeBase(nuevoNombre);
+        mostrarDiagnostico("ok", "Tabla renombrada", `La tabla ${tablaActual} ahora se llama ${nuevoNombre}.`);
+      } catch (error) {
+        mostrarDiagnostico("error", "No se pudo renombrar", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function renderizarGestorDeRegistros() {
+      filaEditando = null;
+      const tabla = tablaGestionActual;
+      if (!tabla) {
+        recordForm.innerHTML = "";
+        recordsTable.innerHTML = `<div class="empty">No hay una tabla seleccionada.</div>`;
+        recordSummary.textContent = "Elegí una tabla para cargar sus registros.";
+        return;
+      }
+
+      const columnas = obtenerColumnas(tabla);
+      renderizarFormularioRegistro(tabla, columnas);
+      renderizarTablaDeRegistros(tabla, columnas);
+    }
+
+    function renderizarFormularioRegistro(tabla, columnas, fila = null, rowid = null) {
+      filaEditando = rowid;
+      const valores = fila || {};
+      const campos = columnas.map(columna => {
+        const valor = valores[columna.nombre] ?? "";
+        return `
+          <div>
+            <label for="campo_${escaparAtributo(columna.nombre)}">${escaparHTML(columna.nombre)} <span class="pill">${escaparHTML(columna.tipo)}</span></label>
+            <input id="campo_${escaparAtributo(columna.nombre)}" data-campo="${escaparHTML(columna.nombre)}" data-tipo="${escaparHTML(columna.tipo)}" value="${escaparAtributo(valor)}" placeholder="${columna.pk ? "se puede dejar vacío" : "valor"}" />
+          </div>
+        `;
+      }).join("");
+
+      recordForm.innerHTML = `
+        ${campos}
+        <div class="record-actions">
+          <button class="btn-ok" id="saveRecordBtn">${rowid === null ? "Agregar registro" : "Guardar cambios"}</button>
+          <button class="btn-muted" id="cancelEditBtn" ${rowid === null ? "disabled" : ""}>Cancelar edición</button>
+        </div>
+      `;
+
+      document.querySelector("#saveRecordBtn").addEventListener("click", guardarRegistro);
+      document.querySelector("#cancelEditBtn").addEventListener("click", () => renderizarGestorDeRegistros());
+      recordSummary.textContent = rowid === null
+        ? `Cargar nuevo registro en ${tabla}.`
+        : `Editando una fila de ${tabla}.`;
+    }
+
+    function renderizarTablaDeRegistros(tabla, columnas) {
+      try {
+        const resultado = db.exec(`SELECT rowid AS __fila_id__, * FROM ${citarIdentificador(tabla)} LIMIT 100;`);
+        if (!resultado.length || !resultado[0].values.length) {
+          recordsTable.innerHTML = `<div class="empty">La tabla ${escaparHTML(tabla)} no tiene registros todavía.</div>`;
+          return;
+        }
+
+        const columnasResultado = resultado[0].columns;
+        const indiceRowId = columnasResultado.indexOf("__fila_id__");
+        const columnasVisibles = columnasResultado.filter(columna => columna !== "__fila_id__");
+
+        const thead = columnasVisibles.map(columna => `<th>${escaparHTML(columna)}</th>`).join("") + `<th>Acciones</th>`;
+        const tbody = resultado[0].values.map(fila => {
+          const rowid = fila[indiceRowId];
+          const datosFila = columnasVisibles.map(columna => {
+            const indice = columnasResultado.indexOf(columna);
+            return `<td>${escaparHTML(formatearValor(fila[indice]))}</td>`;
+          }).join("");
+
+          return `
+            <tr>
+              ${datosFila}
+              <td>
+                <button class="btn-secondary" data-accion="editar" data-rowid="${rowid}">Editar</button>
+                <button class="btn-danger" data-accion="eliminar" data-rowid="${rowid}">Eliminar</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        recordsTable.innerHTML = `
+          <table>
+            <thead><tr>${thead}</tr></thead>
+            <tbody>${tbody}</tbody>
+          </table>
+        `;
+
+        recordsTable.querySelectorAll("button[data-accion='editar']").forEach(boton => {
+          boton.addEventListener("click", () => editarRegistro(Number(boton.dataset.rowid)));
+        });
+
+        recordsTable.querySelectorAll("button[data-accion='eliminar']").forEach(boton => {
+          boton.addEventListener("click", () => eliminarRegistro(Number(boton.dataset.rowid)));
+        });
+      } catch (error) {
+        recordsTable.innerHTML = `<div class="empty">No se pudieron cargar los registros.</div>`;
+        mostrarDiagnostico("error", "Error al mostrar registros", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function guardarRegistro() {
+      const tabla = tablaGestionActual;
+      if (!tabla) return;
+      const columnas = obtenerColumnas(tabla);
+      const inputs = Array.from(recordForm.querySelectorAll("input[data-campo]"));
+      const valores = inputs.map(input => convertirValor(input.value, input.dataset.tipo));
+
+      try {
+        if (filaEditando === null) {
+          const columnasSQL = columnas.map(columna => citarIdentificador(columna.nombre)).join(", ");
+          const placeholders = columnas.map(() => "?").join(", ");
+          db.run(`INSERT INTO ${citarIdentificador(tabla)} (${columnasSQL}) VALUES (${placeholders});`, valores);
+          mostrarDiagnostico("ok", "Registro agregado", `Se agregó un registro en ${tabla}.`);
+        } else {
+          const setSQL = columnas.map(columna => `${citarIdentificador(columna.nombre)} = ?`).join(", ");
+          db.run(`UPDATE ${citarIdentificador(tabla)} SET ${setSQL} WHERE rowid = ?;`, [...valores, filaEditando]);
+          mostrarDiagnostico("ok", "Registro actualizado", `Se guardaron los cambios en ${tabla}.`);
+        }
+
+        persistirBase();
+        renderizarGestorDeRegistros();
+        renderizarEsquema();
+        ejecutarConsultaSiEsValidaSilenciosa();
+      } catch (error) {
+        mostrarDiagnostico("error", "No se pudo guardar", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function editarRegistro(rowid) {
+      const tabla = tablaGestionActual;
+      const columnas = obtenerColumnas(tabla);
+      try {
+        const resultado = db.exec(`SELECT * FROM ${citarIdentificador(tabla)} WHERE rowid = ${Number(rowid)};`);
+        if (!resultado.length || !resultado[0].values.length) return;
+        const fila = {};
+        resultado[0].columns.forEach((columna, indice) => {
+          fila[columna] = resultado[0].values[0][indice];
+        });
+        renderizarFormularioRegistro(tabla, columnas, fila, rowid);
+        recordForm.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (error) {
+        mostrarDiagnostico("error", "No se pudo editar", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function eliminarRegistro(rowid) {
+      const tabla = tablaGestionActual;
+      const confirmado = window.confirm(`¿Eliminar este registro de ${tabla}?`);
+      if (!confirmado) return;
+
+      try {
+        db.run(`DELETE FROM ${citarIdentificador(tabla)} WHERE rowid = ?;`, [rowid]);
+        persistirBase();
+        renderizarGestorDeRegistros();
+        renderizarEsquema();
+        ejecutarConsultaSiEsValidaSilenciosa();
+        mostrarDiagnostico("ok", "Registro eliminado", `Se eliminó una fila de ${tabla}.`);
+      } catch (error) {
+        mostrarDiagnostico("error", "No se pudo eliminar", traducirErrorSQLite(error.message));
+      }
+    }
+
+    function convertirValor(valor, tipo) {
+      const limpio = valor.trim();
+      if (limpio === "") return null;
+      if (/^(INTEGER|INT)$/i.test(tipo)) {
+        const numero = Number(limpio);
+        return Number.isFinite(numero) ? Math.trunc(numero) : limpio;
+      }
+      if (/^(REAL|NUMERIC|FLOAT|DOUBLE)$/i.test(tipo)) {
+        const numero = Number(limpio.replace(",", "."));
+        return Number.isFinite(numero) ? numero : limpio;
+      }
+      return limpio;
+    }
+
+    function validarIdentificador(nombre) {
+      if (!nombre) return { ok: false, mensaje: "El nombre no puede estar vacío." };
+      if (!/^[A-Za-z_áéíóúÁÉÍÓÚñÑ][A-Za-z0-9_áéíóúÁÉÍÓÚñÑ]*$/.test(nombre)) {
+        return { ok: false, mensaje: "Usá letras, números y guion bajo. No uses espacios ni signos." };
+      }
+      return { ok: true };
+    }
+
+    function ejecutarConsultaSiEsValidaSilenciosa() {
+      const validacion = validarConsulta(queryEditor.value);
+      if (validacion.ok) ejecutarConsulta();
+    }
+
+    function renderizarTabla(contenedor, columnas, filas) {
+      if (!filas.length) {
+        contenedor.innerHTML = `<div class="empty">No hay filas para mostrar.</div>`;
+        return;
+      }
+
+      const thead = columnas.map(columna => `<th>${escaparHTML(columna)}</th>`).join("");
+      const tbody = filas.map(fila => `
+        <tr>${fila.map(valor => `<td>${escaparHTML(formatearValor(valor))}</td>`).join("")}</tr>
+      `).join("");
+
+      contenedor.innerHTML = `
+        <table>
+          <thead><tr>${thead}</tr></thead>
+          <tbody>${tbody}</tbody>
+        </table>
+      `;
+    }
+
+    function formatearValor(valor) {
+      if (valor === null || valor === undefined) return "NULL";
+      return String(valor);
+    }
+
+    function escaparHTML(valor) {
+      return String(valor)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escaparAtributo(valor) {
+      return escaparHTML(valor);
+    }
+
+    function citarIdentificador(nombre) {
+      return `"${String(nombre).replace(/"/g, '""')}"`;
+    }
+
+    function guardarConsulta() {
+      localStorage.setItem("consulta_sql_escolar_editable", queryEditor.value);
+    }
+
+    function persistirBase() {
+      const datos = db.export();
+      let binario = "";
+      const bloque = 8192;
+      for (let i = 0; i < datos.length; i += bloque) {
+        binario += String.fromCharCode(...datos.slice(i, i + bloque));
+      }
+      localStorage.setItem(claveBasePersistida(baseActual), btoa(binario));
+    }
+
+    function cargarBasePersistida(clave) {
+      const contenido = localStorage.getItem(claveBasePersistida(clave));
+      if (!contenido) return null;
+      try {
+        const binario = atob(contenido);
+        const datos = new Uint8Array(binario.length);
+        for (let i = 0; i < binario.length; i++) datos[i] = binario.charCodeAt(i);
+        return datos;
+      } catch {
+        return null;
+      }
+    }
+
+    function claveBasePersistida(clave) {
+      return `sql_aula_db_${clave}_v2`;
+    }
+
+    function reiniciarBase() {
+      const confirmado = window.confirm("¿Reiniciar la base actual? Se perderán las tablas y registros creados en este navegador.");
+      if (!confirmado) return;
+      localStorage.removeItem(claveBasePersistida(baseActual));
+      cargarBase(baseActual);
+      cargarEjemplo(0);
+      ejecutarConsulta();
+      mostrarDiagnostico("warning", "Base reiniciada", "La base volvió a su estado inicial.");
+    }
+
+    baseSelect.addEventListener("change", () => {
+      cargarBase(baseSelect.value);
+      cargarEjemplo(0);
+      ejecutarConsulta();
+    });
+
+    loadExampleBtn.addEventListener("click", () => {
+      cargarEjemplo();
+      ejecutarConsulta();
+    });
+
+    resetBtn.addEventListener("click", reiniciarBase);
+    runBtn.addEventListener("click", ejecutarConsulta);
+    createTableBtn.addEventListener("click", crearTabla);
+    renameTableBtn.addEventListener("click", renombrarTabla);
+    refreshRecordsBtn.addEventListener("click", renderizarGestorDeRegistros);
+
+    manageTableSelect.addEventListener("change", () => {
+      tablaGestionActual = manageTableSelect.value;
+      renderizarGestorDeRegistros();
+      renderizarEsquema([tablaGestionActual]);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      queryEditor.value = "";
+      guardarConsulta();
+      queryEditor.focus();
+      mostrarDiagnostico("warning", "Editor vacío", "Escribí una consulta SELECT para comenzar.");
+      resultTable.innerHTML = `<div class="empty">Ejecutá una consulta para ver el resultado.</div>`;
+      resultSummary.textContent = "Todavía no se ejecutó ninguna consulta.";
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(queryEditor.value);
+      mostrarDiagnostico("ok", "Consulta copiada", "El SQL fue copiado al portapapeles.");
+    });
+
+    queryEditor.addEventListener("input", guardarConsulta);
+
+    queryEditor.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        ejecutarConsulta();
+      }
+    });
+
+    iniciar().catch(error => {
+      mostrarDiagnostico("error", "No se pudo iniciar SQL", `Revisá la conexión a internet o el CDN de sql.js. Detalle: ${error.message}`);
+      resultTable.innerHTML = `<div class="empty">No se pudo cargar el motor SQL.</div>`;
+    });
+  </script>
+</body>
+</html>
